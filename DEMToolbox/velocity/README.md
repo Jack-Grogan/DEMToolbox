@@ -8,7 +8,6 @@ The projection of a vector **a** onto a vector **b** is given by equation 1.
 \begin{align}
 \text{proj}_{\vec{b}} \vec{a} = \left(\frac{\vec{a} \cdot \vec{b}}{||\vec{b}||}\right) \frac{\vec{b}}{||\vec{b}||}
 \end{align}
-\tag{1}
 ```
 
 Equation 1 can be used to calculate the component of a particles velocity in the direction of a given vector. In DEMToolbox this is used to calculate the component of a particles velocity in two orthogonal vectors defining a plane allowing for a 2D vector field to be constructed. The vectors defining the plane are user defined and can be set to any orientation. The velocity component in the direction normal to the plane is ignored. The projection of particles in the two orthogonal vectors $\text{dim}_1$ and $\text{dim}_2$ are calculated be equations 2 and 3 respectively.
@@ -17,14 +16,12 @@ Equation 1 can be used to calculate the component of a particles velocity in the
 \begin{align}
 \text{proj}_{\vec{\text{dim}_1}} \vec{v} = \left(\frac{\vec{v} \cdot \vec{\text{dim}_1}}{||\vec{\text{dim}_1}||}\right) \frac{\vec{\text{dim}_1}}{||\vec{\text{dim}_1}||}
 \end{align}
-\tag{2}
 ``` 
 
 ```math
 \begin{align}
 \text{proj}_{\vec{\text{dim}_2}} \vec{v} = \left(\frac{\vec{v} \cdot \vec{\text{dim}_2}}{||\vec{\text{dim}_2}||}\right) \frac{\vec{\text{dim}_2}}{||\vec{\text{dim}_2}||}
 \end{align}
-\tag{3}
 ```
 
 The projected velocity on the plane is then given by equation 4.
@@ -37,7 +34,7 @@ The projected velocity on the plane is then given by equation 4.
 ```
 
 To ease visualisation the projected velocity vectors are then binned into a 2D grid on the plane defined by $\text{dim}_1$ and $\text{dim}_2$. The average velocity
-vector in each bin is then calculated on a number basis (i.e. each particle contributes equally to the average to the bins average velocity).
+vector in each bin is then calculated based on a provided bases (i.e. number: each particle contributes equally to the bins average velocity or mass: a particles contribution to the average velocity is scaled by the particles mass).
 
 ### Implementation
 
