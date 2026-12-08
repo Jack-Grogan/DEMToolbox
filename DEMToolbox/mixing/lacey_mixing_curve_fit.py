@@ -79,7 +79,17 @@ def lacey_mixing_curve(time, k, tau, m0):
         if not isinstance(val, (int, float)):
             raise TypeError(f"{name} must be an integer or float")
 
-    return np.maximum(1 - (1 - m0) * np.exp(-k*(time - tau)), m0)
+    # For t <= tau the model gives M = m0. Clamping (time - tau) at 
+    # zero reproduces this exactly for any m0 (the exponent becomes 0, 
+    # so exp(...) = 1 and M = 1 - (1 - m0) = m0), and keeps the exponent
+    # non-positive, preventing overflow warnings in np.exp for large k.
+    #
+    # For t > tau, the expression stays >= m0 only if m0 <= 1 and 
+    # k >= 0. If m0 > 1 (possible through noise in the Lacey index) or 
+    # k < 0, it falls below m0, and the second np.maximum enforces the 
+    # floor M >= m0.
+    dt = np.maximum(time - tau, 0.0)
+    return np.maximum(1 - (1 - m0) * np.exp(-k * dt), m0)
 
     
 def lacey_mixing_curve_fit(time, m, t0=0, tend=None,

@@ -23,7 +23,14 @@ class TestLaceyMixingIndex(unittest.TestCase):
         lacey_0 = np.zeros_like(self.times)
 
         # Fit the curve
-        results = lacey_mixing_curve_fit(self.times, lacey_0)
+        with self.assertWarns(UserWarning) as context:
+            results = lacey_mixing_curve_fit(self.times, lacey_0)
+
+        self.assertEqual(
+                    str(context.warning),
+                    "Lacey mixing curve fit returned flat line, try " \
+                    "adjusting the start and end times for the fit."
+                )
 
         k = results[0][0]
         tau = results[0][1]
@@ -48,7 +55,14 @@ class TestLaceyMixingIndex(unittest.TestCase):
         lacey_1 = np.ones_like(self.times)
         
         # Fit the curve
-        results = lacey_mixing_curve_fit(self.times, lacey_1)
+        with self.assertWarns(UserWarning) as context:
+            results = lacey_mixing_curve_fit(self.times, lacey_1)
+
+        self.assertEqual(
+                    str(context.warning),
+                    "Lacey mixing curve fit returned flat line, try " \
+                    "adjusting the start and end times for the fit."
+                )
 
         k = results[0][0]
         tau = results[0][1]
