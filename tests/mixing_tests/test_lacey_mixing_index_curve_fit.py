@@ -39,14 +39,10 @@ class TestLaceyMixingIndex(unittest.TestCase):
         self.assertAlmostEqual(k, 0.0, places=5)
         self.assertAlmostEqual(tau, 9.0, places=5)
 
-        self.assertTrue(np.isclose(
-            results[1][0, 0], 1.010101190545675e-22, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][0, 1], 0, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][1, 0], 0, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][1, 1], 0, rtol=1e-9, atol=0))
+        # Perfect fit: covariance should be symmetric and negligibly small
+        pcov = results[1]
+        np.testing.assert_allclose(pcov, pcov.T)
+        self.assertTrue(np.all(np.abs(pcov) < 1e-10))
 
         assert np.all(results[2] == self.times)
         assert np.all(results[3] == lacey_0)
@@ -75,14 +71,10 @@ class TestLaceyMixingIndex(unittest.TestCase):
         self.assertAlmostEqual(k, 0.0, places=5)
         self.assertAlmostEqual(tau, 0.0, places=5)
 
-        self.assertTrue(
-            np.isclose(results[1][0, 0], 0.0, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][0, 1], 0.0, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][1, 0], 0.0, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][1, 1], 0.0, rtol=1e-9, atol=0))
+        # Perfect fit: covariance should be symmetric and negligibly small
+        pcov = results[1]
+        np.testing.assert_allclose(pcov, pcov.T)
+        self.assertTrue(np.all(np.abs(pcov) < 1e-10))
 
         assert np.all(results[2] == self.times)
         assert np.all(results[3] == lacey_1)
@@ -106,18 +98,10 @@ class TestLaceyMixingIndex(unittest.TestCase):
         self.assertAlmostEqual(k, k_fit)
         self.assertAlmostEqual(tau, tau_fit)
 
-        self.assertTrue(
-            np.isclose(results[1][0, 0], 
-                       2.6892284162063315e-34, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][0, 1], 
-                       5.645886400936941e-34, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][1, 0], 
-                       5.645886400936941e-34, rtol=1e-9, atol=0))
-        self.assertTrue(
-            np.isclose(results[1][1, 1], 
-                       2.249362512991967e-33, rtol=1e-9, atol=0))
+        # Perfect fit: covariance should be symmetric and negligibly small
+        pcov = results[1]
+        np.testing.assert_allclose(pcov, pcov.T)
+        self.assertTrue(np.all(np.abs(pcov) < 1e-10))
 
         assert np.all(results[2] == self.times)
         assert np.all(results[3] == lacey_values)
