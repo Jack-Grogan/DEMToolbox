@@ -1,9 +1,8 @@
+import pyvista as pv
+import numpy as np
 import os
 import sys
 import unittest
-
-import numpy as np
-import pyvista as pv
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), 
                 os.pardir, os.pardir)))
@@ -177,7 +176,3 @@ class TestSample3DCylinderRaises(unittest.TestCase):
         self.assertEqual(str(context.exception),
                             "Invalid sample constant. "
                          "Must be 'radius' or 'volume'.")
-
-    
-
-        

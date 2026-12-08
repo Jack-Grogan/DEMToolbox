@@ -1,5 +1,5 @@
 from functools import partial
-
+import warnings
 import numpy as np
 from scipy.optimize import curve_fit
 
@@ -70,21 +70,30 @@ def lacey_mixing_curve(time, k, tau, m0):
     TypeError
         If m0 is not an integer or float.
     """
-    if not isinstance(time, np.ndarray):
+    # check time is array-like and convert to numpy array
+    if not isinstance(time, (list, tuple, np.ndarray)):
         raise TypeError("time must be an array-like object")
-    
-    if not isinstance(k, (int, float)):
-        raise TypeError("k must be an integer or float")
-    
-    if not isinstance(tau, (int, float)):
-        raise TypeError("tau must be an integer or float")
-    
-    if not isinstance(m0, (int, float)):
-        raise TypeError("m0 must be an integer or float")
-    
-    return [max((1 - (1 - m0) * np.exp(-k*(t - tau))), m0) for t in time]
+    time = np.asarray(time)
 
-def lacey_mixing_curve_fit(time, m, t0=0, tend=None):
+    for name, val in (("k", k), ("tau", tau), ("m0", m0)):
+        if not isinstance(val, (int, float)):
+            raise TypeError(f"{name} must be an integer or float")
+
+    # For t <= tau the model gives M = m0. Clamping (time - tau) at 
+    # zero reproduces this exactly for any m0 (the exponent becomes 0, 
+    # so exp(...) = 1 and M = 1 - (1 - m0) = m0), and keeps the exponent
+    # non-positive, preventing overflow warnings in np.exp for large k.
+    #
+    # For t > tau, the expression stays >= m0 only if m0 <= 1 and 
+    # k >= 0. If m0 > 1 (possible through noise in the Lacey index) or 
+    # k < 0, it falls below m0, and the second np.maximum enforces the 
+    # floor M >= m0.
+    dt = np.maximum(time - tau, 0.0)
+    return np.maximum(1 - (1 - m0) * np.exp(-k * dt), m0)
+
+    
+def lacey_mixing_curve_fit(time, m, t0=0, tend=None,
+                           n_tau_starts=10, k_starts=(0, 0.1, 1, 10)):
     """Fit the Lacey mixing curve to the data.
 
     The Lacey mixing model is a exponential model that describes the 
@@ -161,15 +170,22 @@ def lacey_mixing_curve_fit(time, m, t0=0, tend=None):
         If tend is not an integer or float.
     ValueError
         If time and m are not the same length.
+    ValueError
+        If there are fewer than 3 data points between t0 and tend.
+    RuntimeError
+        If the Lacey fit failed from every starting point.
+    UserWarning
+        If the Lacey mixing curve fit returned a flat line, try adjusting
+        the start and end times for the fit.
     """
-    if not isinstance(time, np.ndarray):
-        time = np.array(time)
+    if not isinstance(time, (list, tuple, np.ndarray)):
         raise TypeError("time must be an array-like object")
-    
-    if not isinstance(m, np.ndarray):
-        m = np.array(m)
+    time = np.asarray(time)
+
+    if not isinstance(m, (list, tuple, np.ndarray)):
         raise TypeError("m must be an array-like object")
-    
+    m = np.asarray(m)
+
     if not isinstance(t0, (int, float)):
         raise TypeError("t0 must be an integer or float")
     
@@ -180,23 +196,61 @@ def lacey_mixing_curve_fit(time, m, t0=0, tend=None):
     
     if len(time) != len(m):
         raise ValueError("time and m must be the same length")
-    
+
     mixing_indices = (time >= t0) & (time <= tend)
     time_mixing = time[mixing_indices]
-    m_mixing = m[mixing_indices]
 
+    if len(time_mixing) < 3:
+        raise ValueError(f"Fewer than 3 data points between t0={t0} and tend={tend}.")
+    
+    m_mixing = m[mixing_indices]
     m0 = m_mixing[0]
-    t0 = time_mixing[0]
 
     partial_lacey_mixing_curve = partial(lacey_mixing_curve, m0=m0)
-    popt, pcov = curve_fit(partial_lacey_mixing_curve, 
-                        time_mixing, 
-                        m_mixing,
-                        p0=(0, t0), 
-                        bounds=([0, t0], [np.inf, np.inf]),
-                        maxfev=10000,
-                        )
-    
+
+    best = None
+    for tau0 in np.linspace(t0, tend, n_tau_starts, endpoint=False):
+        for k0 in k_starts:
+            try:
+                popt, pcov = curve_fit(
+                    partial_lacey_mixing_curve, 
+                    time_mixing, 
+                    m_mixing,
+                    p0=(k0, tau0),
+                    bounds=([0, t0], [np.inf, tend]),
+                    maxfev=10000,
+                )
+            except RuntimeError:
+                continue
+
+            # Compute the sum of squared errors for this fit
+            sse = np.sum(
+                (m_mixing 
+                 - partial_lacey_mixing_curve(time_mixing, *popt)
+                 ) ** 2
+            )
+
+            # If this fit is better than the best fit so far, 
+            # update the best fit
+            if best is None or sse < best[0]:
+                best = (sse, popt, pcov)
+
+    # If no fit was successful, raise an error
+    if best is None:
+        raise RuntimeError(
+            "Lacey fit failed from every starting point."
+        )
+
+    _, popt, pcov = best
     m_fit = partial_lacey_mixing_curve(time_mixing, *popt)
+
+    # If all fit values are within 1e-6 of each other, warn the user 
+    # that the fit is a flat line
+    if np.ptp(m_fit) < 1e-6:
+        warnings.warn(
+            ("Lacey mixing curve fit returned flat line, "
+             "try adjusting the start and end times for the fit."),
+            UserWarning,
+        ) 
 
     return popt, pcov, time_mixing, m_mixing, m_fit
