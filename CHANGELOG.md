@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+### [0.0.33] - 2026-12-08
+
+### Added
+- `lacey_mixing_curve_fit`: new `n_tau_starts` and `k_starts` arguments controlling the grid of starting points used for multi-start fitting.
+- `lacey_mixing_curve_fit`: `UserWarning` raised when the fitted mixing curve is flat.
+- `lacey_mixing_curve_fit`: `ValueError` raised when fewer than 3 data points lie between `t0` and `tend`.
+- `lacey_mixing_curve_fit`: `RuntimeError` raised when the fit fails from every starting point.
+
+### Changed
+- `lacey_mixing_curve` is now vectorised with NumPy, replacing the per-point list comprehension, which substantially speeds up fitting.
+- `lacey_mixing_curve` and `lacey_mixing_curve_fit` now accept lists and tuples as array-like inputs, consistent with their docstrings.
+- `lacey_mixing_curve_fit` now fits from multiple starting points and returns the result with the lowest sum of squared errors.
+- `lacey_mixing_curve_fit` now bounds `tau` to the fitted window `[t0, tend]`.
+
+### Deprecated
+None
+
+### Removed
+None
+
+### Fixed
+- `lacey_mixing_curve_fit` could silently return a flat curve (M = M0) instead of fitting the data. This occurred when the fit started at `k = 0`, or when `tau` left the fitted window; in both cases the gradients are zero, and the optimiser reported convergence.
+- `lacey_mixing_curve` no longer raises overflow warnings in `np.exp` for large `k` at times before `tau`.
+- Lacey curve-fit tests: exact covariance assertions that called `np.isclose` without asserting the result (and so could never fail) were replaced with checks that the covariance is symmetric and negligibly small.
+- `sample_3d_cylinder` tests: the invalid-rotation test now expects `TypeError`, matching the documented behaviour of the function.
+
+
 ## [0.0.32] - 2026-07-30
 
 ### Added

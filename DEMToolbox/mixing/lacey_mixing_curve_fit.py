@@ -143,7 +143,13 @@ def lacey_mixing_curve_fit(time, m, t0=0, tend=None,
     tend : int or float, optional
         The time at which mixing ends, by default None. If None, then
         all the time data from the start time will be used.
-
+    n_tau_starts : int, optional
+        The number of starting points for the time constant tau to use
+        in the curve fitting, by default 10.
+    k_starts : array-like, optional
+        The starting points for the rate constant k to use in the curve
+        fitting, by default (0, 0.1, 1, 10).
+        
     Returns
     -------
     popt : array-like
